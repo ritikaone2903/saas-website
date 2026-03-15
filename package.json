@@ -1,0 +1,6 @@
+{
+  "dependencies": {
+    "@splinetool/runtime": "^1.12.69",
+    "@splinetool/viewer": "^1.12.69"
+  }
+}
