@@ -112,4 +112,101 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // --- Optional: Additional Microinteractions ---
     // CSS hover states handle most microinteractions for performance.
+
+    // --- Modal & API Intercept Logic ---
+    const modal = document.getElementById('leadModal');
+    const closeBtn = document.getElementById('closeModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const formType = document.getElementById('formType');
+    const leadForm = document.getElementById('leadForm');
+    const formMessage = document.getElementById('formMessage');
+
+    // Handle all CTA buttons
+    const triggerButtons = document.querySelectorAll('.btn');
+    triggerButtons.forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const href = btn.getAttribute('href');
+            if (href === '#start' || href === '#demo') {
+                e.preventDefault(); // Stop normal hopping targeting the IDs
+                
+                // Configure modal text based on button
+                if (href === '#start') {
+                    modalTitle.innerText = "Start Free Trial";
+                    formType.value = "trial";
+                } else {
+                    modalTitle.innerText = "Request Demo";
+                    formType.value = "demo";
+                }
+
+                // Show modal
+                modal.classList.add('active');
+                formMessage.innerText = "";
+                formMessage.className = "form-message";
+            }
+        });
+    });
+
+    // Close modal
+    closeBtn.addEventListener('click', () => {
+        modal.classList.remove('active');
+    });
+
+    // Close on outside click
+    modal.addEventListener('click', (e) => {
+        if (e.target === modal) {
+            modal.classList.remove('active');
+        }
+    });
+
+    // Handle Form Submission
+    if(leadForm) {
+        leadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submitBtn');
+            const originalText = submitBtn.innerText;
+            submitBtn.innerText = "Submitting...";
+            submitBtn.disabled = true;
+
+            const formData = {
+                name: document.getElementById('userName').value,
+                email: document.getElementById('userEmail').value,
+                type: formType.value
+            };
+
+            const endpoint = formType.value === 'trial' ? '/api/waitlist' : '/api/demo';
+
+            try {
+                const response = await fetch(`http://localhost:5000${endpoint}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    formMessage.innerText = data.message || "Success!";
+                    formMessage.className = "form-message success";
+                    leadForm.reset();
+                    setTimeout(() => {
+                        modal.classList.remove('active');
+                    }, 2000);
+                } else {
+                    formMessage.innerText = data.error || "An error occurred.";
+                    formMessage.className = "form-message error";
+                }
+            } catch (error) {
+                console.error(error);
+                formMessage.innerText = "Network error. Make sure backend is running.";
+                formMessage.className = "form-message error";
+            } finally {
+                submitBtn.innerText = originalText;
+                submitBtn.disabled = false;
+            }
+        });
+    }
 });
+
